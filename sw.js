@@ -1,5 +1,5 @@
 // Bolso de Viagem: guarda o app no aparelho para abrir sem internet.
-const CACHE = 'bolso-v1';
+const CACHE = 'bolso-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
