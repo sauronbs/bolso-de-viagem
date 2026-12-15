@@ -1,0 +1,10 @@
+/* Fora da Gaiola: tokens de identidade visual (adaptado para o app: fontes locais, para funcionar sem internet) */
+@font-face{font-family:"Lump";src:url("fonts/lump.woff2") format("woff2");font-display:swap}
+/* Merriweather: licença SIL Open Font License */
+@font-face{font-family:"Merriweather";src:url("fonts/merriweather.woff2") format("woff2");font-weight:300 900;font-display:swap}
+:root{
+  --fg-azul:#3257A7;--fg-laranja:#E98734;--fg-vermelho:#DF0912;--fg-vermelho-escuro:#C22B33;
+  --fg-marinho:#032D6B;--fg-areia:#D8CDAC;--fg-preto:#161F28;
+  --fg-font-titulo:"Lump","Arial Narrow",sans-serif;
+  --fg-font-texto:"Merriweather",Georgia,serif;
+}
