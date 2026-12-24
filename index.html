@@ -214,6 +214,11 @@ body:not(.home) footer img{display:none}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .mini{display:inline-block;background:var(--fg-laranja);color:var(--fg-preto);border-radius:99px;font-size:11.5px;font-weight:700;padding:1px 9px;margin-inline-start:6px;vertical-align:1px}
 .sub{padding:8px 16px 14px}
+.sug{display:flex;align-items:center;border-top:1px solid var(--line);background:color-mix(in srgb,var(--fg-laranja) 13%,transparent)}
+.sug .main{flex:1;display:flex;align-items:center;gap:14px;min-height:48px;border:0;background:none;padding:4px 0 4px 16px;text-align:start;overflow-wrap:anywhere}
+.sug .main svg{flex:none;color:var(--mut)}
+.sug .main:active{background:color-mix(in srgb,var(--fg-laranja) 30%,transparent)}
+.sug .no{width:52px;height:48px;flex:none;border:0;background:none;display:grid;place-items:center;color:var(--mut);padding:0}
 .tl{display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:0;min-height:40px;font-size:13.5px;font-weight:700;color:var(--fg-azul)}
 .circ{width:44px;height:44px;border-radius:50%;border:0;background:var(--line);display:grid;place-items:center;flex:none;padding:0}
 .lrow .pillb{flex:none;border:0;background:var(--line);border-radius:99px;min-height:40px;padding:0 13px;font-size:13px;font-weight:700}
@@ -949,12 +954,28 @@ function drawExp(s){
 }
 function expBody(){
   const t=trip(),c=catOf(F.cat),inc=!F.settle&&!!c.inc,grp=t.members.length>1;
-  return `<div class="lst"><div class="lrow">${icon('edit')}<input class="l" id="eTitle" value="${esc(F.title)}" placeholder="${inc?'Ex.: Reembolso do hotel':'Descrição'}" aria-label="Descrição" autocomplete="off"></div><div class="sub" id="noteBox" style="padding:${F.noteOpen?'12px 16px 12px 52px':'0 16px 2px 52px'};${F.noteOpen?'':'border:0'}">${F.noteOpen?`<textarea id="eNote" class="note" rows="2" placeholder="Escreva uma observação" aria-label="Nota">${esc(F.note)}</textarea>`:`<button type="button" class="tl" data-act="note">${icon('plus',18)}Adicionar nota</button>`}</div></div>
+  return `<div class="lst"><div class="lrow">${icon('edit')}<input class="l" id="eTitle" value="${esc(F.title)}" placeholder="${inc?'Ex.: Reembolso do hotel':'Descrição'}" aria-label="Descrição" autocomplete="off" aria-controls="sugs"><button type="button" class="circ" id="tClr" data-act="clrTitle" aria-label="Apagar o texto"${F.title?'':' hidden'}>${icon('close',18)}</button></div><div id="sugs"></div><div class="sub" id="noteBox" style="padding:${F.noteOpen?'12px 16px 12px 52px':'0 16px 2px 52px'};${F.noteOpen?'':'border:0'}">${F.noteOpen?`<textarea id="eNote" class="note" rows="2" placeholder="Escreva uma observação" aria-label="Nota">${esc(F.note)}</textarea>`:`<button type="button" class="tl" data-act="note">${icon('plus',18)}Adicionar nota</button>`}</div></div>
   <div class="lst" id="eWhen"></div>
   <div class="lst"><label class="lrow">${icon('card')}<select id="ePay" aria-label="Forma de pagamento" style="text-align:start">${F.pay?'':'<option value="">Forma de pagamento</option>'}${Object.entries(PAY).map(([k,n])=>opt(k,n,F.pay||'')).join('')}</select><span class="chev">${icon('more')}</span></label>
   <div class="lrow two" id="eLoc"></div><div id="ePic" style="border-top:1px solid var(--line)"></div></div>
   ${grp?`<div class="lst"><label class="lrow">${icon('people')}<span class="k">${inc?'Quem recebeu':'Quem pagou'}</span><select id="ePaid">${t.members.map(m=>`<option${m===F.paidBy?' selected':''}>${esc(m)}</option>`).join('')}</select><span class="chev">${icon('more')}</span></label>${inc?'':`<div class="sub"><p class="notice" style="margin:4px 0 8px">Dividir entre</p><div class="chips">${t.members.map(m=>`<button type="button" data-m="${esc(m)}" aria-pressed="${F.split.includes(m)}">${esc(m)}</button>`).join('')}</div></div>`}</div>`:''}
   ${F.settle||inc?'':`<div class="lst"><button type="button" class="lrow" data-act="adv" aria-expanded="${F.advOpen}">${icon(F.advOpen?'less':'more')}<span class="g">Opções avançadas</span></button>${F.advOpen?`<label class="lrow"><input type="checkbox" class="cb" id="eNoavg"${F.noavg?' checked':''}><span class="g">Excluir da média diária<small>Conta no total, mas não na média. A meta diária que sobra diminui.</small></span></label><label class="lrow"><input type="checkbox" class="cb" id="eRefund"${F.refund?' checked':''}><span class="g">Reembolso<small>Subtrai este valor do gasto total.</small></span></label>`:''}</div>`}`;
+}
+// ---------- sugestões para a descrição ----------
+// Primeiro o que a pessoa já lançou, depois gastos comuns de viagem
+const COMMON={hosp:'Hotel|Hostel|Airbnb|Pousada|Camping',tour:'Passeio|Ingresso|Aluguel de bicicleta|Mergulho|Trilha',drink:'Bar|Cerveja|Vinho|Drinks|Água',cafe:'Café|Café da manhã|Padaria|Sorvete',groc:'Supermercado|Mercado|Feira|Frutas',shop:'Lembrancinhas|Roupas|Presentes|Protetor solar',ent:'Cinema|Show|Festa|Balada',laund:'Lavanderia',food:'Almoço|Jantar|Lanche|Restaurante|Pizza|Delivery',tax:'Seguro viagem|Visto|Taxa de turismo|Taxa de bagagem|Gorjeta',fx:'Saque|IOF|Taxa do cartão',trans:'Gasolina|Uber|Táxi|Ônibus|Metrô|Trem|Pedágio|Estacionamento|Aluguel de carro|Barco|Balsa|BlaBlaCar',visit:'Museu|Castelo|Igreja|Parque|Mirante',fly:'Passagem aérea|Bagagem despachada|Marcação de assento',other:'Farmácia|Remédio|Chip de celular|Internet|Banheiro',inc_other:'Reembolso|Cashback',inc_gift:'Presente',inc_sal:'Salário|Freela'};
+function sugList(txt){
+  const q=norm(txt.trim());if(!q)return[];
+  const m=new Map(),hide=S.prefs.hide||[],inc=!!catOf(F.cat).inc;
+  S.exps.filter(e=>!e.settle&&e.title&&e.id!==F.id&&!!e.inc===inc).sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(e=>{const k=norm(e.title.trim()),x=m.get(k);if(x){x.n++;if(e.cat===F.cat)x.c=1}else m.set(k,{k,t:e.title.trim(),n:1,c:e.cat===F.cat?1:0,mine:1})});
+  for(const c in COMMON)if(c.startsWith('inc_')===inc)COMMON[c].split('|').forEach(t=>{const k=norm(t);if(!m.has(k))m.set(k,{k,t,n:0,c:c===F.cat?1:0,mine:0})});
+  const pos=x=>x.k.startsWith(q)?0:x.k.split(/[^a-z0-9]+/).some(w=>w.startsWith(q))?1:9;
+  return[...m.values()].filter(x=>!hide.includes(x.k)&&x.t!==txt.trim()&&pos(x)<9).sort((a,b)=>pos(a)-pos(b)||b.mine-a.mine||b.c-a.c||b.n-a.n).slice(0,4);
+}
+function sugUI(show=true){
+  const b=$('#sugs'),i=$('#eTitle');if(!b||!i||!F)return;$('#tClr').hidden=!i.value;
+  F.sug=show?sugList(i.value):[];
+  b.innerHTML=F.sug.map((x,n)=>`<div class="sug"><button type="button" class="main" data-sug="${n}">${icon(x.mine?'undo':'search',20)}<span>${esc(x.t)}</span></button><button type="button" class="no" data-sugx="${n}" aria-label="Não sugerir mais ${esc(x.t)}">${icon('close',18)}</button></div>`).join('');
 }
 function locUI(){
   const b=$('#eLoc');if(!b||!F)return;const n=placeTxt(F),has=n||F.lat!=null;
@@ -997,11 +1018,12 @@ async function saveExp(){
   syncExp();const X=F,t=trip(),c=catOf(X.cat),inc=!X.settle&&!!c.inc,n=spanDays(),isNew=X.isNew;X.busy=true;
   const old=S.exps.find(x=>x.id===X.id),oldPic=old&&old.photo;
   const e={...X,amt,rate:X.cur===t.cur?1:(+X.rate||liveRate(X.cur,t.cur)),manualRate:X.cur!==t.cur&&X.manual,title:X.title.trim(),place:(X.place||'').trim(),note:(X.note||'').trim(),days:n,xout:!!X.xout&&X.multi&&X.end>X.date,inc,noavg:!inc&&!!X.noavg,refund:!inc&&!!X.refund,split:t.members.length>1&&!inc?X.split:[...t.members],ts:X.ts||Date.now()};
-  for(const k of ['manual','end','multi','pick','calOpen','calM','xTouched','isNew','noteOpen','advOpen','rateOpen','locT','locating','pic','picU','busy'])delete e[k];
+  for(const k of ['manual','end','multi','pick','calOpen','calM','xTouched','isNew','noteOpen','advOpen','rateOpen','locT','locating','pic','picU','busy','sug'])delete e[k];
   for(const k of ['noavg','refund','photo'])if(!e[k])delete e[k];if(e.lat==null){delete e.lat;delete e.lng}
   if(X.pic){try{e.photo=await picPut(X.pic)}catch(x){toast('Não consegui guardar a foto neste aparelho')}}
   if(oldPic&&oldPic!==e.photo)picDel(oldPic);
   lsSet('bolso_lastcur_'+t.id,e.cur);if(e.country)lsSet('bolso_lastctry_'+t.id,e.country);if(e.pay)lsSet('bolso_lastpay',e.pay);
+  if(e.title&&(!old||old.title!==e.title)&&S.prefs.hide)S.prefs.hide=S.prefs.hide.filter(k=>k!==norm(e.title));
   put('exps',e);closeAll();if(isNew)go({tab:'gastos',...clean});else render();toast(inc?'Renda salva':e.refund?'Reembolso salvo':'Gasto salvo');
 }
 
@@ -1049,6 +1071,7 @@ document.addEventListener('click',ev=>{
   const cl=ev.target.classList;
   if(cl&&cl.contains('sheet')){softClose();return}
   if(cl&&cl.contains('mwrap')){closeMenu();return}
+  if(F&&F.sug&&F.sug.length&&!ev.target.closest('#sugs,#eTitle'))sugUI(false);
   const b=ev.target.closest('button');if(!b)return;const t=trip(),d=b.dataset;
   if(b.closest('#menu'))closeMenu();
   if(d.tab){if(d.tab!==S.tab)go({tab:d.tab,...clean});else scrollTo({top:0,behavior:'smooth'});return}
@@ -1060,6 +1083,8 @@ document.addEventListener('click',ev=>{
   if(d.fcat!==undefined){S.fcat=d.fcat;press(b,'[data-fcat]');$('#glist').innerHTML=gList(t);return}
   if(d.cfilter){go({tab:'gastos',q:'',fcat:d.cfilter,find:true});return}
   if(d.bar){const[l,v]=d.bar.split('|');press(b,'[data-bar]');$('#trSel').innerHTML=`${esc(l)}: <b>${esc(v)}</b>`;return}
+  if(d.sug&&F){const i=$('#eTitle');i.value=F.title=F.sug[+d.sug].t;dirty();sugUI(false);i.blur();return}
+  if(d.sugx&&F){const x=F.sug[+d.sugx];S.prefs.hide=[...new Set([...(S.prefs.hide||[]),x.k])];save();sugUI();toast(`“${x.t}” não aparece mais nas sugestões`);return}
   if(d.pick){const cb=P.cb;closeSheet();cb(d.pick);return}
   if(d.cur){const cb=Q.cb;closeSheet();cb(d.cur);return}
   if(d.cv){openCur(c=>{C[d.cv]=c;redrawConv()},C[d.cv],[t&&t.cur]);return}
@@ -1095,6 +1120,7 @@ document.addEventListener('click',ev=>{
   else if(a==='cal'&&F){if(!F.multi){F.calOpen=!F.calOpen;F.calM=F.date.slice(0,7);whenUI()}}
   else if(a==='note'&&F){syncExp();F.noteOpen=true;setBody(topS(),expBody());whenUI();locUI();picUI();$('#eNote').focus()}
   else if(a==='adv'&&F){syncExp();F.advOpen=!F.advOpen;setBody(topS(),expBody());whenUI();locUI();picUI()}
+  else if(a==='clrTitle'&&F){const i=$('#eTitle');i.value=F.title='';dirty();sugUI();i.focus()}
   else if(a==='loc'&&F)openLoc();
   else if(a==='locX'&&F)setLoc({});
   else if(a==='locText'&&F)setLoc({place:L.q.trim(),country:F.country});
@@ -1146,6 +1172,7 @@ document.addEventListener('input',e=>{
   if(id==='cq'&&Q){Q.q=v;drawCur()}
   if(id==='lq'&&L){L.q=v;searchLoc()}
   if(id==='mNew')topS().dirty=!!v.trim();
+  if(id==='eTitle'&&F)sugUI();
   if(id==='eAmt'&&F){const c=$('#eConv');if(c)c.textContent=eqTxt();else rateUI();if(F.multi)whenUI()}
   if(id==='eRate'&&F&&+v>0){F.rate=+v;F.manual=true;$('#eConv').textContent=eqTxt()}
   if(T&&(id==='tBudget'||id==='tDaily')){const day=id==='tDaily';T[day?'daily':'budget']=+v||0;T.by=day?'daily':'total';if(tDays()){linkBudget();const o=$(day?'#tBudget':'#tDaily');o.value=(day?T.budget:T.daily)||''}tripInfo()}
