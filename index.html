@@ -218,6 +218,7 @@ body:not(.home) footer img{display:none}
 .sug .main{flex:1;display:flex;align-items:center;gap:14px;min-height:48px;border:0;background:none;padding:4px 0 4px 16px;text-align:start;overflow-wrap:anywhere}
 .sug .main svg{flex:none;color:var(--mut)}
 .sug .main:active{background:color-mix(in srgb,var(--fg-laranja) 30%,transparent)}
+.sug .main small{display:block;font-size:12.5px;line-height:1.35;color:var(--mut)}
 .sug .no{width:52px;height:48px;flex:none;border:0;background:none;display:grid;place-items:center;color:var(--mut);padding:0}
 .tl{display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:0;min-height:40px;font-size:13.5px;font-weight:700;color:var(--fg-azul)}
 .circ{width:44px;height:44px;border-radius:50%;border:0;background:var(--line);display:grid;place-items:center;flex:none;padding:0}
@@ -948,13 +949,13 @@ function syncExp(){
 }
 function drawExp(s){
   const c=eCat(F),inc=!F.settle&&!!c.inc,card=s.el.querySelector('.card');card.classList.add('tint');card.setAttribute('style',sty(c.c));
-  s.el.querySelector('.sh-head h3').textContent=c.n;
+  s.el.querySelector('.sh-head h3').textContent=F.settle?c.n:F.isNew?(inc?'Nova renda':'Novo gasto'):(inc?'Editar renda':'Editar gasto');
   s.el.querySelector('.sh-top').innerHTML=`<div class="amt">${F.settle?catDot(c):`<button type="button" class="dot" data-act="chgCat" style="background:${c.c};color:${on(c.c)}" aria-label="Categoria: ${esc(c.n)}. Trocar">${icon(c.ic,28)}</button>`}<input id="eAmt" type="number" inputmode="decimal" step="any" min="0" value="${esc(F.amt)}" placeholder="0,00" aria-label="${inc?'Valor recebido':'Valor'}"><button type="button" class="curb" data-act="chgCur" aria-label="Moeda: ${esc(curName(F.cur))}. Trocar"><span>${curFlag(F.cur)}</span>${esc(F.cur)}</button></div><div class="eqv" id="rateBox"></div>`;
   setBody(s,expBody());rateUI();whenUI();locUI();picUI();
 }
 function expBody(){
   const t=trip(),c=catOf(F.cat),inc=!F.settle&&!!c.inc,grp=t.members.length>1;
-  return `<div class="lst"><div class="lrow">${icon('edit')}<input class="l" id="eTitle" value="${esc(F.title)}" placeholder="${inc?'Ex.: Reembolso do hotel':'Descrição'}" aria-label="Descrição" autocomplete="off" aria-controls="sugs"><button type="button" class="circ" id="tClr" data-act="clrTitle" aria-label="Apagar o texto"${F.title?'':' hidden'}>${icon('close',18)}</button></div><div id="sugs"></div><div class="sub" id="noteBox" style="padding:${F.noteOpen?'12px 16px 12px 52px':'0 16px 2px 52px'};${F.noteOpen?'':'border:0'}">${F.noteOpen?`<textarea id="eNote" class="note" rows="2" placeholder="Escreva uma observação" aria-label="Nota">${esc(F.note)}</textarea>`:`<button type="button" class="tl" data-act="note">${icon('plus',18)}Adicionar nota</button>`}</div></div>
+  return `${F.settle?'':`<div class="lst"><button type="button" class="lrow" data-act="chgCat" aria-label="Categoria: ${esc(c.n)}. Trocar">${catDot(c,'s')}<span class="g"><small>Categoria</small>${esc(c.n)}</span><span class="pillb" style="display:flex;align-items:center">Trocar</span></button></div>`}<div class="lst"><div class="lrow">${icon('edit')}<input class="l" id="eTitle" value="${esc(F.title)}" placeholder="${inc?'Ex.: Reembolso do hotel':'Descrição'}" aria-label="Descrição" autocomplete="off" aria-controls="sugs"><button type="button" class="circ" id="tClr" data-act="clrTitle" aria-label="Apagar o texto"${F.title?'':' hidden'}>${icon('close',18)}</button></div><div id="sugs"></div><div class="sub" id="noteBox" style="padding:${F.noteOpen?'12px 16px 12px 52px':'0 16px 2px 52px'};${F.noteOpen?'':'border:0'}">${F.noteOpen?`<textarea id="eNote" class="note" rows="2" placeholder="Escreva uma observação" aria-label="Nota">${esc(F.note)}</textarea>`:`<button type="button" class="tl" data-act="note">${icon('plus',18)}Adicionar nota</button>`}</div></div>
   <div class="lst" id="eWhen"></div>
   <div class="lst"><label class="lrow">${icon('card')}<select id="ePay" aria-label="Forma de pagamento" style="text-align:start">${F.pay?'':'<option value="">Forma de pagamento</option>'}${Object.entries(PAY).map(([k,n])=>opt(k,n,F.pay||'')).join('')}</select><span class="chev">${icon('more')}</span></label>
   <div class="lrow two" id="eLoc"></div><div id="ePic" style="border-top:1px solid var(--line)"></div></div>
@@ -967,15 +968,15 @@ const COMMON={hosp:'Hotel|Hostel|Airbnb|Pousada|Camping',tour:'Passeio|Ingresso|
 function sugList(txt){
   const q=norm(txt.trim());if(!q)return[];
   const m=new Map(),hide=S.prefs.hide||[],inc=!!catOf(F.cat).inc;
-  S.exps.filter(e=>!e.settle&&e.title&&e.id!==F.id&&!!e.inc===inc).sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(e=>{const k=norm(e.title.trim()),x=m.get(k);if(x){x.n++;if(e.cat===F.cat)x.c=1}else m.set(k,{k,t:e.title.trim(),n:1,c:e.cat===F.cat?1:0,mine:1})});
-  for(const c in COMMON)if(c.startsWith('inc_')===inc)COMMON[c].split('|').forEach(t=>{const k=norm(t);if(!m.has(k))m.set(k,{k,t,n:0,c:c===F.cat?1:0,mine:0})});
+  S.exps.filter(e=>!e.settle&&e.title&&e.id!==F.id&&!!e.inc===inc).sort((a,b)=>(b.ts||0)-(a.ts||0)).forEach(e=>{const k=norm(e.title.trim()),x=m.get(k);if(x){x.n++;if(e.cat===F.cat)x.c=1}else m.set(k,{k,t:e.title.trim(),cat:catOf(e.cat,e.inc).k,n:1,c:e.cat===F.cat?1:0,mine:1})});
+  for(const c in COMMON)if(c.startsWith('inc_')===inc)COMMON[c].split('|').forEach(t=>{const k=norm(t);if(!m.has(k))m.set(k,{k,t,cat:S.cats.some(x=>x.k===c)?c:F.cat,n:0,c:c===F.cat?1:0,mine:0})});
   const pos=x=>x.k.startsWith(q)?0:x.k.split(/[^a-z0-9]+/).some(w=>w.startsWith(q))?1:9;
-  return[...m.values()].filter(x=>!hide.includes(x.k)&&x.t!==txt.trim()&&pos(x)<9).sort((a,b)=>pos(a)-pos(b)||b.mine-a.mine||b.c-a.c||b.n-a.n).slice(0,4);
+  return[...m.values()].filter(x=>!hide.includes(x.k)&&(x.t!==txt.trim()||x.cat!==F.cat)&&pos(x)<9).sort((a,b)=>pos(a)-pos(b)||b.mine-a.mine||b.c-a.c||b.n-a.n).slice(0,4);
 }
 function sugUI(show=true){
   const b=$('#sugs'),i=$('#eTitle');if(!b||!i||!F)return;$('#tClr').hidden=!i.value;
   F.sug=show?sugList(i.value):[];
-  b.innerHTML=F.sug.map((x,n)=>`<div class="sug"><button type="button" class="main" data-sug="${n}">${icon(x.mine?'undo':'search',20)}<span>${esc(x.t)}</span></button><button type="button" class="no" data-sugx="${n}" aria-label="Não sugerir mais ${esc(x.t)}">${icon('close',18)}</button></div>`).join('');
+  b.innerHTML=F.sug.map((x,n)=>`<div class="sug"><button type="button" class="main" data-sug="${n}">${icon(x.mine?'undo':'search',20)}<span>${esc(x.t)}${x.cat!==F.cat?`<small>${esc(catOf(x.cat).n)}</small>`:''}</span></button><button type="button" class="no" data-sugx="${n}" aria-label="Não sugerir mais ${esc(x.t)}">${icon('close',18)}</button></div>`).join('');
 }
 function locUI(){
   const b=$('#eLoc');if(!b||!F)return;const n=placeTxt(F),has=n||F.lat!=null;
@@ -1083,7 +1084,7 @@ document.addEventListener('click',ev=>{
   if(d.fcat!==undefined){S.fcat=d.fcat;press(b,'[data-fcat]');$('#glist').innerHTML=gList(t);return}
   if(d.cfilter){go({tab:'gastos',q:'',fcat:d.cfilter,find:true});return}
   if(d.bar){const[l,v]=d.bar.split('|');press(b,'[data-bar]');$('#trSel').innerHTML=`${esc(l)}: <b>${esc(v)}</b>`;return}
-  if(d.sug&&F){const i=$('#eTitle');i.value=F.title=F.sug[+d.sug].t;dirty();sugUI(false);i.blur();return}
+  if(d.sug&&F){const i=$('#eTitle');x=F.sug[+d.sug];i.value=F.title=x.t;dirty();sugUI(false);i.blur();if(x.cat!==F.cat&&!F.settle){syncExp();F.cat=x.cat;drawExp(topS());toast('Categoria alterada para '+catOf(x.cat).n)}return}
   if(d.sugx&&F){const x=F.sug[+d.sugx];S.prefs.hide=[...new Set([...(S.prefs.hide||[]),x.k])];save();sugUI();toast(`“${x.t}” não aparece mais nas sugestões`);return}
   if(d.pick){const cb=P.cb;closeSheet();cb(d.pick);return}
   if(d.cur){const cb=Q.cb;closeSheet();cb(d.cur);return}
