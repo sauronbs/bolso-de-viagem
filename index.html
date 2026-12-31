@@ -224,6 +224,7 @@ body:not(.home) footer img{display:none}
 .circ{width:44px;height:44px;border-radius:50%;border:0;background:var(--line);display:grid;place-items:center;flex:none;padding:0}
 .lrow .pillb{flex:none;border:0;background:var(--line);border-radius:99px;min-height:40px;padding:0 13px;font-size:13px;font-weight:700}
 .lrow.two{padding-block:0}.lrow.two>.main{flex:1;display:flex;gap:14px;align-items:center;background:none;border:0;padding:8px 0;text-align:start;min-height:58px;font-weight:700}
+.askl{flex:1;min-width:0;padding-bottom:14px}.askl .main{width:100%;display:flex;gap:14px;align-items:center;background:none;border:0;padding:8px 0;text-align:start;min-height:58px;font-weight:700}
 .lrow.two .main svg{color:var(--fg-vermelho-escuro);flex:none}
 .sw{appearance:none;-webkit-appearance:none;width:52px;height:32px;border-radius:99px;background:color-mix(in srgb,var(--fg-preto) 30%,transparent);position:relative;margin:0;flex:none;transition:background .18s;cursor:pointer}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .18s}
@@ -257,6 +258,11 @@ label.lrow{cursor:pointer}
 .amt input::-webkit-inner-spin-button,.amt input::-webkit-outer-spin-button{appearance:none;-webkit-appearance:none;margin:0}
 .curb{border:0;border-radius:14px;background:var(--c);color:var(--o);min-height:54px;min-width:64px;padding:4px 10px;font-weight:700;font-size:14px;line-height:1.15;display:grid;place-items:center;flex:none}
 .curb span{font-size:20px;line-height:1.1}
+.ops{display:flex;gap:6px;justify-content:flex-end;align-items:center;margin:6px 0 2px}
+.ops button{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:14px;background:color-mix(in srgb,var(--card) 70%,transparent);font-size:22px;font-weight:700;line-height:1}
+.ops button:active{background:var(--card)}
+.ops .eq{order:-1;width:auto;flex:0 1 auto;min-width:0;margin-inline-end:auto;padding:0 12px;font-size:15px;background:var(--fg-marinho);color:#fff;overflow-wrap:anywhere}
+.ops .eq:active{background:var(--fg-preto)}
 .eqv{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;line-height:1.3}
 .eqv b{font-size:15px}
 .eqv button{border:0;background:none;padding:0;min-height:36px;font-size:13px;text-decoration:underline;text-underline-offset:3px}
@@ -466,8 +472,8 @@ const curText=c=>{if(!CTXT){CTXT={};CTRY.forEach(k=>{const m=curOfCountry(k);if(
 // ---------- dados (ficam no aparelho) ----------
 const KEY='bolso_v1';
 const S={trips:[],exps:[],cats:[],cur:null,tab:'gastos',home:false,find:false,q:'',fcat:'',prefs:{},g:{dim:'cat',month:'',country:'',kind:'exp',per:'',tcat:'',more:false}};
-const PREF0={pay:true,place:false,geo:true};
-function load(){let j={};try{j=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}S.trips=j.trips||[];S.exps=j.exps||[];S.cur=j.cur||null;S.cats=cleanCats(j.cats);S.prefs={...PREF0,...(j.prefs||{})}}
+const PREF0={pay:true,place:false,geo:'ask'};
+function load(){let j={};try{j=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}S.trips=j.trips||[];S.exps=j.exps||[];S.cur=j.cur||null;S.cats=cleanCats(j.cats);S.prefs={...PREF0,...(j.prefs||{})};if(typeof S.prefs.geo!=='string')S.prefs.geo=S.prefs.geo?'ask':'never'}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({trips:S.trips,exps:S.exps,cats:S.cats,cur:S.cur,prefs:S.prefs}))}catch(e){toast('Sem espaço para salvar neste aparelho')}}
 function put(kind,o){const a=S[kind],i=a.findIndex(x=>x.id===o.id);if(i>=0)a[i]=o;else a.push(o);save()}
 function del(kind,id){S[kind]=S[kind].filter(x=>x.id!==id);save()}
@@ -498,6 +504,15 @@ let fix=null;
 const r5=v=>+(+v).toFixed(5);
 // Para dar nome ao lugar, só a posição arredondada (cerca de 1 km) vai para o BigDataCloud
 async function placeName(lat,lng){const j=await getJSON(`https://api-bdc.io/data/reverse-geocode-client?latitude=${lat.toFixed(2)}&longitude=${lng.toFixed(2)}&localityLanguage=pt`);return{place:j.city||j.locality||j.principalSubdivision||'',country:/^[A-Z]{2}$/.test(j.countryCode)?j.countryCode:''}}
+// No modo "sempre", se o celular ainda fosse pedir permissão, reaproveita a cidade das últimas 3 horas
+const FIXK='bolso_fix';
+async function lastCity(){
+  let j=null;try{j=JSON.parse(lsGet(FIXK)||'null')}catch(e){}
+  if(!j||!j.place||!(Date.now()-j.at<108e5))return null;
+  try{if((await navigator.permissions.query({name:'geolocation'})).state!=='prompt')return null}catch(e){}
+  return{place:j.place,country:j.country};
+}
+function setGeo(m){S.prefs.geo=m;save();if(m!=='never')lsSet('bolso_geo','');if(m!=='always')lsSet(FIXK,'')}
 async function locate(){
   if(fix&&Date.now()-fix.at<6e5&&fix.place)return fix;
   if(!navigator.geolocation)throw{code:2};
@@ -780,7 +795,7 @@ function openMenu(){
 const closeMenu=()=>{const m=$('#menu');if(m){m.remove();$('#menuBtn').setAttribute('aria-expanded','false')}};
 function openPrefs(){
   const t=document.body.classList.contains('home')?null:trip(),row=(k,n,s,v)=>`<label class="lrow"><span class="g">${n}${s?`<small>${s}</small>`:''}</span><input type="checkbox" role="switch" class="sw" data-pref="${k}"${v?' checked':''}></label>`;
-  openSheet({id:'prefs',title:'Ajustar visualização',ok:'Concluir',onclose:render,body:`<p class="gh">Em todas as viagens</p><div class="lst">${row('pay','Mostrar forma de pagamento na lista','',S.prefs.pay)}${row('place','Mostrar local na lista','',S.prefs.place)}${row('geo','Preencher o local sozinho','Usa sua localização ao lançar um gasto. O nome da cidade vem do BigDataCloud, que recebe só a posição aproximada.',S.prefs.geo)}</div>${t?`<p class="gh">Só nesta viagem</p><div class="lst">${row('bal','Mostrar o saldo do grupo','Aviso de quem deve para quem, em Gastos',t.bal!==false)}</div>`:''}`});
+  openSheet({id:'prefs',title:'Ajustar visualização',ok:'Concluir',onclose:render,body:`<p class="gh">Em todas as viagens</p><div class="lst">${row('pay','Mostrar forma de pagamento na lista','',S.prefs.pay)}${row('place','Mostrar local na lista','',S.prefs.place)}<label class="lrow"><span class="g">Usar minha localização<small>Preenche o local ao lançar um gasto. O nome da cidade vem do BigDataCloud, que recebe só a posição aproximada.</small></span><select id="pGeo" style="flex:none;width:auto">${[['always','Sempre'],['ask','Perguntar'],['never','Nunca']].map(([k,n])=>opt(k,n,lsGet('bolso_geo')==='no'?'never':S.prefs.geo)).join('')}</select><span class="chev">${icon('more')}</span></label></div>${t?`<p class="gh">Só nesta viagem</p><div class="lst">${row('bal','Mostrar o saldo do grupo','Aviso de quem deve para quem, em Gastos',t.bal!==false)}</div>`:''}`});
 }
 
 // ---------- viagem: criar e editar ----------
@@ -869,8 +884,8 @@ async function useGeo(){
 }
 async function autoLoc(X){
   X.locating=true;locUI();
-  try{const p=await locate();if(F===X&&!X.locT){X.place=p.place;X.country=p.country;X.lat=p.lat;X.lng=p.lng}}
-  catch(e){if(e&&e.code===1)lsSet('bolso_geo','no')}
+  try{const al=S.prefs.geo==='always',p=(al&&!(fix&&Date.now()-fix.at<6e5)&&await lastCity())||await locate();if(al&&p.at&&p.place)lsSet(FIXK,JSON.stringify({place:p.place,country:p.country,at:p.at}));if(F===X&&!X.locT){X.place=p.place;X.country=p.country;X.lat=p.lat;X.lng=p.lng}}
+  catch(e){if(e&&e.code===1){lsSet('bolso_geo','no');if(F===X)toast('O celular bloqueou a localização. Você ainda pode escolher o local à mão.')}}
   X.locating=false;if(F===X)locUI();
 }
 
@@ -941,7 +956,45 @@ function openExp(e,cat){
   F.end=endOf(F);F.multi=F.end>F.date;F.pick='start';F.calOpen=false;F.calM=F.date.slice(0,7);F.xTouched=!!e;F.isNew=!e;F.noteOpen=!!F.note;F.advOpen=!!(F.noavg||F.refund);
   const s=openSheet({id:'exp',title:e?'Editar gasto':'Novo gasto',ok:'Salvar',tall:true,top:true,redraw:()=>{if(!F)return;syncExp();drawExp(s)},onclose:()=>{if(F&&F.picU)URL.revokeObjectURL(F.picU);F=null}});
   s.redraw();if(!e&&matchMedia('(pointer:fine)').matches)$('#eAmt').focus();
-  if(!e){if(S.prefs.geo&&lsGet('bolso_geo')!=='no')autoLoc(F);else{const c=lsGet('bolso_lastctry_'+t.id);if(c){F.country=c;locUI()}}}
+  if(!e){const g=S.prefs.geo;if(g==='never'||lsGet('bolso_geo')==='no')lastCtry();else if(g==='always')autoLoc(F);else{F.askLoc=true;locUI()}}
+}
+// ---------- calculadora do valor ----------
+const amtTxt=a=>typeof a==='number'?a.toFixed(8).replace(/\.?0+$/,'').replace('.',','):a||'';
+const isOp=x=>/\d[^\d]*[+−×÷]/.test(x);
+// "1.234,56" e "1.500" são milhares; "12.5" e "12,5" são decimais
+function toNum(x){
+  const c=x.lastIndexOf(','),p=x.lastIndexOf('.');
+  if(c>=0&&p>=0)x=c>p?x.replace(/\./g,'').replace(',','.'):x.replace(/,/g,'');
+  else if(c>=0)x=x.split(',').length>2?x.replace(/,/g,''):x.replace(',','.');
+  else if(/^[1-9]\d{0,2}(\.\d{3})+$/.test(x))x=x.replace(/\./g,'');
+  return x===''||x==='.'?NaN:+x;
+}
+// Multiplicação e divisão antes de soma e subtração; sinal solto no fim é ignorado
+function calc(txt){
+  const k=(txt.replace(/\s/g,'').replace(/[+−×÷]+$/,'').match(/[\d.,]+|[+−×÷]/g))||[];if(!k.length)return 0;
+  if(k[0]==='−')k.unshift('0');
+  let sum=0,sg=1,cur=toNum(k[0]);
+  for(let i=1;i<k.length;i+=2){const o=k[i],n=toNum(k[i+1]||'');if(o==='×')cur*=n;else if(o==='÷')cur/=n;else{sum+=sg*cur;sg=o==='−'?-1:1;cur=n}}
+  sum+=sg*cur;if(!isFinite(sum))return NaN;return isOp(txt)?Math.round((sum+Number.EPSILON)*100)/100:sum;
+}
+const amtVal=()=>calc($('#eAmt').value)||0;
+function amtUI(){
+  const i=$('#eAmt'),q=$('#opEq');if(!i||!F)return;const v=i.value,n=v.length;i.style.fontSize=n>15?'20px':n>11?'26px':n>7?'34px':'';
+  const ex=/[+−×÷]/.test(v.replace(/[+−×÷]+$/,''));q.hidden=!ex;if(ex){const x=calc(v);q.textContent=isFinite(x)?'= '+x.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):'Conta inválida'}
+}
+// Só números, vírgula, ponto e sinais, sem perder a posição do cursor
+function amtClean(i){
+  const f=x=>x.replace(/[*xX]/g,'×').replace(/[/:]/g,'÷').replace(/[-–—]/g,'−').replace(/[^\d.,+−×÷]/g,''),v=f(i.value);
+  if(v!==i.value){const p=f(i.value.slice(0,i.selectionStart)).length;i.value=v;i.setSelectionRange(p,p)}
+}
+function amtOp(o){
+  const i=$('#eAmt');
+  if(o==='='){const x=calc(i.value);if(!isFinite(x))return toast('Confira a conta');i.value=amtTxt(x)}
+  else{
+    const on=document.activeElement===i,a=on?i.selectionStart:i.value.length,z=on?i.selectionEnd:a,h=i.value.slice(0,a).replace(/[+−×÷]+$/,''),t=i.value.slice(z).replace(/^[+−×÷]+/,'');
+    if(!h){i.focus();return}i.value=h+o+t;i.focus();i.setSelectionRange(h.length+1,h.length+1);
+  }
+  i.dispatchEvent(new Event('input',{bubbles:true}));
 }
 function syncExp(){
   const set=(k,id)=>{const x=$(id);if(x)F[k]=x.value};
@@ -950,8 +1003,8 @@ function syncExp(){
 function drawExp(s){
   const c=eCat(F),inc=!F.settle&&!!c.inc,card=s.el.querySelector('.card');card.classList.add('tint');card.setAttribute('style',sty(c.c));
   s.el.querySelector('.sh-head h3').textContent=F.settle?c.n:F.isNew?(inc?'Nova renda':'Novo gasto'):(inc?'Editar renda':'Editar gasto');
-  s.el.querySelector('.sh-top').innerHTML=`<div class="amt">${F.settle?catDot(c):`<button type="button" class="dot" data-act="chgCat" style="background:${c.c};color:${on(c.c)}" aria-label="Categoria: ${esc(c.n)}. Trocar">${icon(c.ic,28)}</button>`}<input id="eAmt" type="number" inputmode="decimal" step="any" min="0" value="${esc(F.amt)}" placeholder="0,00" aria-label="${inc?'Valor recebido':'Valor'}"><button type="button" class="curb" data-act="chgCur" aria-label="Moeda: ${esc(curName(F.cur))}. Trocar"><span>${curFlag(F.cur)}</span>${esc(F.cur)}</button></div><div class="eqv" id="rateBox"></div>`;
-  setBody(s,expBody());rateUI();whenUI();locUI();picUI();
+  s.el.querySelector('.sh-top').innerHTML=`<div class="amt">${F.settle?catDot(c):`<button type="button" class="dot" data-act="chgCat" style="background:${c.c};color:${on(c.c)}" aria-label="Categoria: ${esc(c.n)}. Trocar">${icon(c.ic,28)}</button>`}<input id="eAmt" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" enterkeyhint="done" value="${esc(amtTxt(F.amt))}" placeholder="0,00" aria-label="${inc?'Valor recebido':'Valor'}"><button type="button" class="curb" data-act="chgCur" aria-label="Moeda: ${esc(curName(F.cur))}. Trocar"><span>${curFlag(F.cur)}</span>${esc(F.cur)}</button></div><div class="ops">${[['+','Somar'],['−','Subtrair'],['×','Multiplicar'],['÷','Dividir']].map(([o,n])=>`<button type="button" data-op="${o}" aria-label="${n}">${o}</button>`).join('')}<button type="button" class="eq" id="opEq" data-op="=" hidden></button></div><div class="eqv" id="rateBox"></div>`;
+  setBody(s,expBody());amtUI();rateUI();whenUI();locUI();picUI();
 }
 function expBody(){
   const t=trip(),c=catOf(F.cat),inc=!F.settle&&!!c.inc,grp=t.members.length>1;
@@ -978,8 +1031,10 @@ function sugUI(show=true){
   F.sug=show?sugList(i.value):[];
   b.innerHTML=F.sug.map((x,n)=>`<div class="sug"><button type="button" class="main" data-sug="${n}">${icon(x.mine?'undo':'search',20)}<span>${esc(x.t)}${x.cat!==F.cat?`<small>${esc(catOf(x.cat).n)}</small>`:''}</span></button><button type="button" class="no" data-sugx="${n}" aria-label="Não sugerir mais ${esc(x.t)}">${icon('close',18)}</button></div>`).join('');
 }
+function lastCtry(){const c=lsGet('bolso_lastctry_'+F.trip);if(c)F.country=c;locUI()}
 function locUI(){
   const b=$('#eLoc');if(!b||!F)return;const n=placeTxt(F),has=n||F.lat!=null;
+  if(F.askLoc&&!has&&!F.locating){b.innerHTML=`<div class="askl" role="group" aria-label="Usar sua localização?"><button type="button" class="main" data-act="loc">${icon('pin')}<span class="g">Usar sua localização?<small>Ou toque aqui para escolher o local</small></span></button><div class="chips"><button type="button" data-geo="always">Sempre</button><button type="button" data-geo="once">Só desta vez</button><button type="button" data-geo="never">Nunca</button></div></div>`;return}
   b.innerHTML=`<button type="button" class="main" data-act="loc">${icon('pin')}${has?`<span class="g">${F.country?flag(F.country)+' ':''}${esc(n||'Localização salva')}${F.lat!=null?`<small>${esc(F.lat+', '+F.lng)}</small>`:F.place?'':'<small>Toque para escolher a cidade</small>'}</span>`:`<span class="g">${F.locating?'Buscando sua localização…':'Adicionar local'}</span>`}</button>${has?`<button type="button" class="circ" data-act="locX" aria-label="Remover local">${icon('close',20)}</button>`:''}`;
 }
 function picUI(){
@@ -991,7 +1046,7 @@ const dFull=d=>pd(d).toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',m
 function whenUI(){
   const w=$('#eWhen');if(!w)return;const inc=!F.settle&&!!catOf(F.cat).inc;
   if(inc)F.multi=false;if(!F.xTouched)F.xout=F.cat==='hosp';
-  const n=spanDays(),a=+$('#eAmt').value||0,one=!F.multi,first=pd(F.calM+'-01'),len=new Date(first.getFullYear(),first.getMonth()+1,0).getDate(),end=one?F.date:F.end;
+  const n=spanDays(),a=amtVal(),one=!F.multi,first=pd(F.calM+'-01'),len=new Date(first.getFullYear(),first.getMonth()+1,0).getDate(),end=one?F.date:F.end;
   let cells='<span></span>'.repeat(first.getDay());
   for(let i=1;i<=len;i++){const d=F.calM+'-'+pad(i),cl=[d===F.date&&'a',d===end&&'b',d>F.date&&d<end&&'in',d===today()&&'td'].filter(Boolean).join(' ');cells+=`<button type="button" data-day="${d}" class="${cl}" aria-label="${esc(dLabel(d))}" aria-pressed="${d>=F.date&&d<=end}">${i}</button>`}
   const nm=F.xout?(n>1?' noites':' noite'):(n>1?' dias':' dia');
@@ -1007,19 +1062,19 @@ function pickDay(d){
   F.calM=d.slice(0,7);
 }
 // Valor convertido, pequeno, embaixo do valor digitado
-function eqTxt(){const t=trip(),a=+$('#eAmt').value||0;return '≈ '+money(a*F.rate,t.cur)+(t.cur!=='BRL'&&F.cur!=='BRL'?' · '+money(a*liveRate(F.cur,'BRL'),'BRL'):'')}
+function eqTxt(){const t=trip(),a=amtVal();return '≈ '+money(a*F.rate,t.cur)+(t.cur!=='BRL'&&F.cur!=='BRL'?' · '+money(a*liveRate(F.cur,'BRL'),'BRL'):'')}
 function rateUI(){
   const t=trip(),c=F.cur,box=$('#rateBox');if(!box)return;
-  if(c===t.cur){F.rate=1;box.innerHTML=t.cur==='BRL'?'':`<b id="eConv2">≈ ${esc(money((+$('#eAmt').value||0)*liveRate(c,'BRL'),'BRL'))}</b>`;return}
+  if(c===t.cur){F.rate=1;box.innerHTML=t.cur==='BRL'?'':`<b id="eConv2">≈ ${esc(money((amtVal())*liveRate(c,'BRL'),'BRL'))}</b>`;return}
   if(!(+F.rate>0))F.rate=liveRate(c,t.cur);
   box.innerHTML=`<b id="eConv">${esc(eqTxt())}</b>`+(F.rateOpen?`<span>1 ${esc(c)} =</span><input id="eRate" type="number" step="any" inputmode="decimal" value="${esc(num(F.rate,5))}" aria-label="Câmbio"><span>${esc(t.cur)}</span><small>${F.manual?`Câmbio digitado por você. <button type="button" data-act="useLive">Usar cotação atual</button>`:esc(rateSource())}</small>`:`<button type="button" data-act="rate" aria-label="Mudar câmbio">1 ${esc(c)} = ${esc(num(F.rate,4).replace('.',','))} ${esc(t.cur)}</button>`);
 }
 async function saveExp(){
-  if(F.busy)return;const amt=+$('#eAmt').value;if(!(amt>0)){toast('Informe o valor');$('#eAmt').focus();return}
+  if(F.busy)return;const amt=amtVal();if(!(amt>0)){toast(isOp($('#eAmt').value)?'Confira a conta: o resultado precisa ser maior que zero':'Informe o valor');$('#eAmt').focus();return}
   syncExp();const X=F,t=trip(),c=catOf(X.cat),inc=!X.settle&&!!c.inc,n=spanDays(),isNew=X.isNew;X.busy=true;
   const old=S.exps.find(x=>x.id===X.id),oldPic=old&&old.photo;
   const e={...X,amt,rate:X.cur===t.cur?1:(+X.rate||liveRate(X.cur,t.cur)),manualRate:X.cur!==t.cur&&X.manual,title:X.title.trim(),place:(X.place||'').trim(),note:(X.note||'').trim(),days:n,xout:!!X.xout&&X.multi&&X.end>X.date,inc,noavg:!inc&&!!X.noavg,refund:!inc&&!!X.refund,split:t.members.length>1&&!inc?X.split:[...t.members],ts:X.ts||Date.now()};
-  for(const k of ['manual','end','multi','pick','calOpen','calM','xTouched','isNew','noteOpen','advOpen','rateOpen','locT','locating','pic','picU','busy','sug'])delete e[k];
+  for(const k of ['manual','end','multi','pick','calOpen','calM','xTouched','isNew','noteOpen','advOpen','rateOpen','locT','locating','pic','picU','busy','sug','askLoc'])delete e[k];
   for(const k of ['noavg','refund','photo'])if(!e[k])delete e[k];if(e.lat==null){delete e.lat;delete e.lng}
   if(X.pic){try{e.photo=await picPut(X.pic)}catch(x){toast('Não consegui guardar a foto neste aparelho')}}
   if(oldPic&&oldPic!==e.photo)picDel(oldPic);
@@ -1084,7 +1139,9 @@ document.addEventListener('click',ev=>{
   if(d.fcat!==undefined){S.fcat=d.fcat;press(b,'[data-fcat]');$('#glist').innerHTML=gList(t);return}
   if(d.cfilter){go({tab:'gastos',q:'',fcat:d.cfilter,find:true});return}
   if(d.bar){const[l,v]=d.bar.split('|');press(b,'[data-bar]');$('#trSel').innerHTML=`${esc(l)}: <b>${esc(v)}</b>`;return}
-  if(d.sug&&F){const i=$('#eTitle');x=F.sug[+d.sug];i.value=F.title=x.t;dirty();sugUI(false);i.blur();if(x.cat!==F.cat&&!F.settle){syncExp();F.cat=x.cat;drawExp(topS());toast('Categoria alterada para '+catOf(x.cat).n)}return}
+  if(d.geo&&F){F.askLoc=false;if(d.geo!=='once')setGeo(d.geo);if(d.geo==='never'){lastCtry();toast('Certo. Para mudar depois: menu, Ajustar visualização')}else autoLoc(F);return}
+  if(d.op&&F){amtOp(d.op);return}
+  if(d.sug&&F){const i=$('#eTitle'),x=F.sug[+d.sug];i.value=F.title=x.t;dirty();sugUI(false);i.blur();if(x.cat!==F.cat&&!F.settle){syncExp();F.cat=x.cat;drawExp(topS());toast('Categoria alterada para '+catOf(x.cat).n)}return}
   if(d.sugx&&F){const x=F.sug[+d.sugx];S.prefs.hide=[...new Set([...(S.prefs.hide||[]),x.k])];save();sugUI();toast(`“${x.t}” não aparece mais nas sugestões`);return}
   if(d.pick){const cb=P.cb;closeSheet();cb(d.pick);return}
   if(d.cur){const cb=Q.cb;closeSheet();cb(d.cur);return}
@@ -1164,7 +1221,8 @@ $('#fileIn').addEventListener('change',async e=>{
   }catch(x){toast('Esse arquivo não é um backup do Bolso de Viagem')}
 });
 $('#tripSel').addEventListener('change',e=>go({cur:e.target.value,...clean}));
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('#menu')){closeMenu();$('#menuBtn').focus()}else softClose()});
+document.addEventListener('mousedown',e=>{if(e.target.closest('[data-op]'))e.preventDefault()}); // mantém o teclado aberto
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='eAmt'){if(isOp(e.target.value))amtOp('=');else e.target.blur();return}if(e.key!=='Escape')return;if($('#menu')){closeMenu();$('#menuBtn').focus()}else softClose()});
 document.addEventListener('input',e=>{
   const id=e.target.id,v=e.target.value;
   if(!['cq','lq','pq'].includes(id))dirty();
@@ -1174,7 +1232,7 @@ document.addEventListener('input',e=>{
   if(id==='lq'&&L){L.q=v;searchLoc()}
   if(id==='mNew')topS().dirty=!!v.trim();
   if(id==='eTitle'&&F)sugUI();
-  if(id==='eAmt'&&F){const c=$('#eConv');if(c)c.textContent=eqTxt();else rateUI();if(F.multi)whenUI()}
+  if(id==='eAmt'&&F){amtClean(e.target);amtUI();const c=$('#eConv');if(c)c.textContent=eqTxt();else rateUI();if(F.multi)whenUI()}
   if(id==='eRate'&&F&&+v>0){F.rate=+v;F.manual=true;$('#eConv').textContent=eqTxt()}
   if(T&&(id==='tBudget'||id==='tDaily')){const day=id==='tDaily';T[day?'daily':'budget']=+v||0;T.by=day?'daily':'total';if(tDays()){linkBudget();const o=$(day?'#tBudget':'#tDaily');o.value=(day?T.budget:T.daily)||''}tripInfo()}
   if(id==='cvA')updConvTool();
@@ -1182,7 +1240,8 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
   const x=e.target,id=x.id;
   if(x.dataset.g){S.g[x.dataset.g]=x.value;render();return}
-  if(x.dataset.pref){const k=x.dataset.pref;if(k==='bal')trip().bal=x.checked;else S.prefs[k]=x.checked;if(k==='geo'&&x.checked)lsSet('bolso_geo','');save();return}
+  if(x.dataset.pref){const k=x.dataset.pref;if(k==='bal')trip().bal=x.checked;else S.prefs[k]=x.checked;save();return}
+  if(id==='pGeo'){setGeo(x.value);return}
   if(id==='eXout'&&F){F.xout=x.checked;F.xTouched=true;whenUI()}
   if(id==='eNoavg'&&F)F.noavg=x.checked;
   if(id==='eRefund'&&F)F.refund=x.checked;
